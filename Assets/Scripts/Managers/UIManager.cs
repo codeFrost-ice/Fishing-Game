@@ -1,4 +1,5 @@
-﻿using TMPro;
+﻿using System.Collections.Generic;
+using TMPro;
 using UnityEngine;
 using UnityEngine.Pool;
 using UnityEngine.UI;
@@ -7,11 +8,14 @@ public class UIManager : MonoBehaviour
 {
     private static UIManager _instance;
 
+    public TweenUtils tweenUI;
+
     [Header("Panel")]
     public Transform PanelPrepare;
     public Transform PanelOnGame;
     public Transform PanelOnGameOver;
     public Transform PanelOnPause;
+    public Transform Title;
 
     [Header("PanelPause")]
     public Image showSprite;
@@ -29,6 +33,20 @@ public class UIManager : MonoBehaviour
     public TextMeshProUGUI LifeText;
     public TextMeshProUGUI caughtText;
     private float maxLife;
+
+    private GameManager gameManager;
+    private bool isGameOver;
+    private readonly List<DeelwithFishPrefab> activeFishPanels = new();
+
+    [Header("UI动效")]
+    // 540 参考宽度，620 足够把 300 宽的面板移出屏幕
+    private const float SlideOffset = 620f;
+    private Vector2 titleHomePos;
+    private Vector2 prepareGameHomePos;
+    private Vector2 onGameHomePos;
+    private Vector2 pauseHomePos;
+    private Vector2 gameOverHomePos;
+    private Coroutine pauseRoutine;
 
 
     public static UIManager Instance
@@ -61,12 +79,21 @@ public class UIManager : MonoBehaviour
 
     private void Start()
     {
+        Title.gameObject.SetActive(true);
         PanelOnGame.gameObject.SetActive(false);
         PanelOnGameOver.gameObject.SetActive(false);
         PanelOnPause.gameObject.SetActive(false);
         PanelPrepare.gameObject.SetActive(true);
 
-        maxLife = GameManager.Instance.Player.maxLife;
+        gameManager = GameManager.Instance;
+        maxLife = gameManager.Player.maxLife;
+
+        // 记录面板的“原位”，补间被打断后也能回到正确位置
+        titleHomePos = ((RectTransform)Title).anchoredPosition;
+        prepareGameHomePos = ((RectTransform)PanelPrepare).anchoredPosition;
+        onGameHomePos = ((RectTransform)PanelOnGame).anchoredPosition;
+        pauseHomePos = ((RectTransform)PanelOnPause).anchoredPosition;
+        gameOverHomePos = ((RectTransform)PanelOnGameOver).anchoredPosition;
 
         deelWithFishPrefabPool = new ObjectPool<DeelwithFishPrefab>
         (
@@ -92,83 +119,131 @@ public class UIManager : MonoBehaviour
             defaultCapacity: 5,
             maxSize: 10
         );
+
+        // tweenUI.Slide((RectTransform)Title, new Vector2(0f, SlideOffset), titleHomePos, 0.3f, null);
+        // tweenUI.Slide((RectTransform)PanelPrepare, new Vector2(0f, -SlideOffset), prepareGameHomePos, 0.3f, null);
+
     }
 
     private void Update()
     {
-        float life = GameManager.Instance.Player.Life;
-        float depth = GameManager.Instance.curDepth;
+        Fishhook player = gameManager.Player;
+        float life = player.Life;
+        float depth = gameManager.curDepth;
+        float maxDepth = gameManager.maxDepth;
 
-        if (depth > 0)
-        {
-            depthText.text = depth.ToString("0") + "/" + GameManager.Instance.maxDepth.ToString("0");
-        }
-        else
-        {
-            depthText.text = "0/" + GameManager.Instance.maxDepth.ToString("0");
-        }
-
-        if (life >= 0)
-        {
-            LifeText.text = life.ToString() + "/" + maxLife.ToString();
-        }
-        else
-        {
-            LifeText.text = "0/" + maxLife.ToString();
-        }
-
-        caughtText.text = GameManager.Instance.Player.maxFishAmount.ToString() + "/" + GameManager.Instance.Player.caughtFish.Count.ToString();
-        
+        depthText.text = (depth > 0 ? depth.ToString("0") : "0") + "/" + maxDepth.ToString("0");
+        LifeText.text = (life > 0 ? life.ToString("0") : "0") + "/" + maxLife.ToString("0");
+        caughtText.text = player.caughtFish.Count + "/" + player.maxFishAmount;
     }
 
     public void StartGame()
     {
-        //开携程
-        Debug.Log("开始游戏或重新开始游戏");
+        isGameOver = false;
+        ReleaseAllFishPanels();
+
         GameManager.Instance.isPlay = true;
         GameManager.Instance.Player.animator.enabled = true;
         GameManager.Instance.Player.animator.SetTrigger("isStartFishing");
 
-        PanelPrepare.gameObject.SetActive(false);
         PanelOnGame.gameObject.SetActive(true);
+        tweenUI.Slide((RectTransform)PanelOnGame, new Vector2(0f, SlideOffset), onGameHomePos, 0.3f, null);
+        tweenUI.Slide((RectTransform)PanelPrepare, prepareGameHomePos, new Vector2(0f, -SlideOffset), 0.3f, () => { PanelPrepare.gameObject.SetActive(false); });
+        tweenUI.Slide((RectTransform)Title, titleHomePos, new Vector2(0f, SlideOffset), 0.3f, () => { Title.gameObject.SetActive(false); });
+    }
+
+    public void ExitGame()
+    {
+        RectTransform onGme = (RectTransform)PanelOnGame;
+        onGme.anchoredPosition = onGameHomePos;
+        PanelOnGame.gameObject.SetActive(false);
+        PanelPrepare.gameObject.SetActive(true);
+        Title.gameObject.SetActive(true);
+        tweenUI.Slide((RectTransform)PanelPrepare, new Vector2(0f, -SlideOffset), prepareGameHomePos, 0.3f, null);
+        tweenUI.Slide((RectTransform)Title, new Vector2(0f, SlideOffset), titleHomePos, 0.3f, null);
     }
 
     public void PauseGame()
     {
+        // 滑入/滑出动画进行中忽略重复点击，避免位置错乱
+        if (pauseRoutine != null) return;
+
+        RectTransform pausePanel = (RectTransform)PanelOnPause;
         if (Time.timeScale == 0)
         {
+            // 继续游戏：面板向右滑出，结束后隐藏
             showSprite.sprite = pauseSprite;
-            PanelOnPause.gameObject.SetActive(false);
             Time.timeScale = 1;
+            pauseRoutine = tweenUI.SlideOut(pausePanel, new Vector2(SlideOffset, 0f), 0.2f, () =>
+            {
+                PanelOnPause.gameObject.SetActive(false);
+                pauseRoutine = null;
+            });
         }
         else
         {
-            showSprite.sprite = continueSprite; 
+            // 暂停：面板从屏幕右侧滑入
+            showSprite.sprite = continueSprite;
+            pausePanel.anchoredPosition = pauseHomePos;
             PanelOnPause.gameObject.SetActive(true);
             Time.timeScale = 0;
+            pauseRoutine = tweenUI.SlideIn(pausePanel, new Vector2(SlideOffset, 0f), 0.2f, () =>
+            {
+                pauseRoutine = null;
+            });
         }
     }
 
     public void EndGame()
     {
-        GameManager.Instance.isPlay = false;
+        //每条鱼结算完都会调用一次 EndGame，这里只允许执行一次
+        if (isGameOver) return;
+        isGameOver = true;
+
+        gameManager.isPlay = false;
         PanelOnGame.gameObject.SetActive(false);
         PanelOnGameOver.gameObject.SetActive(true);
+
+        // 结算面板从屏幕右侧滑入
+        RectTransform gameOverPanel = (RectTransform)PanelOnGameOver;
+        gameOverPanel.anchoredPosition = gameOverHomePos;
+        tweenUI.SlideIn(gameOverPanel, new Vector2(SlideOffset, 0f), 0.3f);
+
         float score = 0;
-        foreach(var fish in GameManager.Instance.Player.caughtFish)
+        foreach (var fish in gameManager.Player.caughtFish)
         {
             score += fish.Score;
-            //fish.InitFish();
         }
         //结算分数
-        scoreText.text = GameManager.Instance.canToMaxDepth.ToString("0") + " + " + score.ToString("0.00");
+        scoreText.text = gameManager.canToMaxDepth.ToString("0") + " + " + score.ToString("0.00");
     }
 
     //没时间写了，事太多了，还是想写列表展示的
     public void ActiveFish(Fish fish)
     {
-        deelWithFishPrefabPool.Get().InitData(fish);
+        DeelwithFishPrefab panel = deelWithFishPrefabPool.Get();
+        panel.InitData(fish);
+        activeFishPanels.Add(panel);
     }
 
+    private void ReleaseAllFishPanels()
+    {
+        foreach (var panel in activeFishPanels)
+        {
+            if (panel != null)
+            {
+                deelWithFishPrefabPool.Release(panel);
+            }
+        }
+        activeFishPanels.Clear();
+    }
+
+    // GameOverPanel 是 300x400 居中面板，从屏幕右侧滑入
+    public void ShowGameOverPanel()
+    {
+        RectTransform rt = (RectTransform)PanelOnGameOver;
+        PanelOnGameOver.gameObject.SetActive(true);
+        tweenUI.SlideIn(rt, new Vector2(600f, 0f), 0.3f);   // 600 ≈ 540 参考宽度，从屏幕外进
+    }
 
 }

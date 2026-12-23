@@ -1,4 +1,3 @@
-using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Pool;
@@ -7,25 +6,32 @@ public class LevelGenerate : MonoBehaviour
 {
     public GameObject fishPrefab;
     public Transform fishTransform;
+
+    private const float StartGenerateDepth = 10f;   //从该深度开始生成鱼
+    private const float MinSpawnX = -3f;
+    private const float MaxSpawnX = 3f;
+
     private float maxDepth;
-    private float startGeneratedepths = 10;
     private float unitDepth;
+    private float startDeepPos;
 
     private ObjectPool<Fish> fishPrefabPool;
-    private List<Fish> fishList = new();
+    private readonly List<Fish> fishList = new();
+    private readonly List<float> depthCandidates = new();
 
     private void Start()
     {
-        unitDepth = GameManager.Instance.UnitDepth;
-        maxDepth = GameManager.Instance.maxDepth;
+        GameManager gm = GameManager.Instance;
+        unitDepth = gm.UnitDepth;
+        maxDepth = gm.maxDepth;
+        startDeepPos = gm.StartDeepPos;
 
         fishPrefabPool = new ObjectPool<Fish>
         (
             createFunc: () =>
             {
-                var fishPanelobj = Instantiate(fishPrefab, fishTransform);
-                var f = fishPanelobj.GetComponent<Fish>();
-                return f;
+                var fishObj = Instantiate(fishPrefab, fishTransform);
+                return fishObj.GetComponent<Fish>();
             },
             actionOnGet: (f) =>
             {
@@ -47,37 +53,33 @@ public class LevelGenerate : MonoBehaviour
 
     public void GenerateLevel()
     {
-        // 计算总共有多少个深度单位
-        int totalDepthUnits = Mathf.CeilToInt((maxDepth - startGeneratedepths) / unitDepth);
-        int fishCountToGenerate = Random.Range(totalDepthUnits / 4, totalDepthUnits);
+        if (fishPrefabPool == null) return;
 
-        // 创建所有可能的深度列表
-        List<float> allDepths = new List<float>();
-        for (float depth = startGeneratedepths; depth <= maxDepth; depth += unitDepth)
+        // 按深度单位生成所有候选深度，避免浮点累加误差
+        int totalDepthUnits = Mathf.CeilToInt((maxDepth - StartGenerateDepth) / unitDepth);
+        depthCandidates.Clear();
+        for (int i = 0; i < totalDepthUnits; i++)
         {
-            allDepths.Add(depth);
+            depthCandidates.Add(StartGenerateDepth + i * unitDepth);
         }
 
-        // 随机打乱深度列表并选择指定数量的深度
-        ShuffleList(allDepths);
+        int maxFishCount = depthCandidates.Count;
+        int fishCountToGenerate = Mathf.Min(Random.Range(maxFishCount / 4, maxFishCount), maxFishCount);
+        ShuffleList(depthCandidates);
 
         for (int i = 0; i < fishCountToGenerate; i++)
         {
-            float currentDepth = allDepths[i];
-            int fishPerDepth = 1;
+            float depth = depthCandidates[i];
+            Fish fish = fishPrefabPool.Get();
 
-            for (int j = 0; j < fishPerDepth; j++)
-            {
-                Fish fish = fishPrefabPool.Get();
-
-                int fishDirection = Random.Range(1, 4) - 2;
-                Vector2 position = new Vector2(
-                    Random.Range(-3f, 3f),
-                    -currentDepth * unitDepth
-                );
-                fish.SetPos(position, fishDirection);
-                fishList.Add(fish);
-            }
+            // -1 向左，0 静止，1 向右
+            int fishDirection = Random.Range(-1, 2);
+            Vector2 position = new Vector2(
+                Random.Range(MinSpawnX, MaxSpawnX),
+                startDeepPos - depth * unitDepth        //与 GameManager 的深度换算保持一致
+            );
+            fish.SetPos(position, fishDirection);
+            fishList.Add(fish);
         }
     }
 
@@ -85,20 +87,20 @@ public class LevelGenerate : MonoBehaviour
     {
         foreach (var fish in fishList)
         {
-            fishPrefabPool.Release(fish);
+            if (fish != null)
+            {
+                fishPrefabPool.Release(fish);
+            }
         }
         fishList.Clear();
     }
 
-
-    private void ShuffleList<T>(List<T> list)
+    private static void ShuffleList<T>(List<T> list)
     {
         for (int i = list.Count - 1; i > 0; i--)
         {
             int randomIndex = Random.Range(0, i + 1);
-            T temp = list[i];
-            list[i] = list[randomIndex];
-            list[randomIndex] = temp;
+            (list[i], list[randomIndex]) = (list[randomIndex], list[i]);
         }
     }
 }

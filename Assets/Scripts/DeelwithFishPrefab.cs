@@ -1,5 +1,3 @@
-using System.Collections;
-using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -13,15 +11,24 @@ public class DeelwithFishPrefab : MonoBehaviour
     public Image fishSprite;
     private int num;
 
-    public void InitData(Fish fish)
+    public void InitData(Fish fishData)
     {
-        fishSprite.sprite = fish.GetComponent<Sprite>();
-        scoreText.text = fish.Score.ToString();
-        this.fish = fish.fishType;
+        fishSprite.sprite = fishData.GetComponent<SpriteRenderer>().sprite;
+        scoreText.text = fishData.Score.ToString();
+        fish = fishData.fishType;
+        num = 0;
+        if (amountText != null)
+        {
+            amountText.text = num.ToString();
+        }
     }
 
     public void AddAmount()
     {
         num++;
+        if (amountText != null)
+        {
+            amountText.text = num.ToString();
+        }
     }
 }

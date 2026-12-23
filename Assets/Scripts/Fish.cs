@@ -1,37 +1,32 @@
 ﻿using System.Collections;
-using System.Collections.Generic;
 using TMPro;
-using Unity.VisualScripting;
 using UnityEngine;
 
+/// <summary>
+/// 鱼：水平游动、碰壁掉头，被鱼钩钩住后挂在鱼钩上，收钩时被甩出并结算分数。
+/// 朝向约定：direction = 1 向右，-1 向左，0 静止；精灵原图默认朝右。
+/// </summary>
+[RequireComponent(typeof(Rigidbody2D), typeof(SpriteRenderer), typeof(HingeJoint2D))]
 public class Fish : MonoBehaviour
 {
-    private Rigidbody2D rb;
-    private SpriteRenderer spriteRenderer;
-    private Canvas canva;
-    private HingeJoint2D caughtJoint;
-    private TextMeshProUGUI numText;
-
-    private Vector2 initPos;
-    private Quaternion initRot;
-    private Vector2 initScale;
-
     [Header("属性")]
-    [SerializeField] private float speed;
-    [SerializeField] private float score;
-    private int direction = 1;                  //方向
+    [SerializeField] private float speed = 3f;
+    [SerializeField] private float score = 10f;
     [SerializeField] private bool isCaught;     //是否被钓了
     public string fishType;
 
-    public float Score
-    {
-        get => score;
-        private set => score = value;
-    }
+    public float Score => score;
+    public bool IsCaught => isCaught;
 
-    [Header("边界")]
-    [SerializeField] private float headBound;
+    private Rigidbody2D rb;
+    private SpriteRenderer spriteRenderer;
+    private HingeJoint2D caughtJoint;
+    private TextMeshProUGUI numText;
+    private GameManager gameManager;
 
+    private Transform poolParent;      //对象池挂载的父节点
+    private int direction = 1;         //当前朝向
+    private bool isSettled;            //是否已经甩出结算，防止重复触发
 
     private void Awake()
     {
@@ -39,138 +34,183 @@ public class Fish : MonoBehaviour
         spriteRenderer = GetComponent<SpriteRenderer>();
         caughtJoint = GetComponent<HingeJoint2D>();
         numText = GetComponentInChildren<TextMeshProUGUI>();
-        canva = GetComponentInChildren<Canvas>();
+
+        gameManager = GameManager.Instance;
+        poolParent = transform.parent;
     }
 
-    void Start()
+    private void OnEnable()
     {
-        caughtJoint.enabled = false;
-        numText.text = "+" + score.ToString();
+        ResetState();
+    }
 
-        initPos = transform.position;
-        initRot = transform.rotation;
-        initScale = transform.localScale;
+    /// <summary>
+    /// 对象池取出复用或一局开始时恢复到初始状态。
+    /// </summary>
+    private void ResetState()
+    {
+        isCaught = false;
+        isSettled = false;
+        direction = 1;
+
+        //被钓走后会挂到鱼钩下，复用前必须归还到对象池父节点
+        if (transform.parent != poolParent)
+        {
+            transform.SetParent(poolParent, false);
+        }
+
+        rb.velocity = Vector2.zero;
+        rb.angularVelocity = 0f;
+        rb.gravityScale = 0f;
+
+        caughtJoint.enabled = false;
+        caughtJoint.connectedBody = null;
+
+        transform.localRotation = Quaternion.identity;
+        transform.localScale = Vector3.one;
+        spriteRenderer.flipX = false;
+        SetSpriteAlpha(1f);
+
+        if (numText != null)
+        {
+            numText.text = "+" + score;
+            numText.alpha = 0f;
+        }
     }
 
     private void FixedUpdate()
     {
-        if (!isCaught && GameManager.Instance.isPlay)
+        if (isCaught || !gameManager.isPlay)
         {
-            Move();
+            return;
         }
-    }
-
-    void Update()
-    {
-        headBound = transform.localScale.y > 0 ? spriteRenderer.bounds.max.x : spriteRenderer.bounds.min.x;
+        Move();
     }
 
     private void Move()
     {
-        //移动
+        //水平匀速移动，保留竖直方向速度（被甩出后仍可受重力）
         rb.velocity = new Vector2(speed * direction, rb.velocity.y);
 
-        //转向
-        if (direction > 0 && Mathf.Abs(headBound - GameManager.Instance.RightBound) <= 0.05f)
+        if (direction == 0)
         {
-            direction = -1;
-            transform.localScale *= -1;
+            return;
         }
-        else if (direction < 0 && Mathf.Abs(headBound - GameManager.Instance.LeftBound) <= 0.05f)
+
+        //用鱼头（朝向前端）判断是否碰到边界，越过边界直接掉头，避免因单帧位移跳过容差
+        float headX = direction > 0 ? spriteRenderer.bounds.max.x : spriteRenderer.bounds.min.x;
+        if (direction > 0 && headX >= gameManager.RightBound)
         {
-            direction = 1;
-            transform.localScale *= -1;
+            Turn(-1);
         }
+        else if (direction < 0 && headX <= gameManager.LeftBound)
+        {
+            Turn(1);
+        }
+    }
+
+    private void Turn(int newDirection)
+    {
+        direction = newDirection;
+        //只翻转精灵贴图，不用负缩放，避免把子节点 Canvas 和文字一起镜像
+        spriteRenderer.flipX = direction < 0;
+    }
+
+    private void SetSpriteAlpha(float alpha)
+    {
+        Color color = spriteRenderer.color;
+        color.a = alpha;
+        spriteRenderer.color = color;
     }
 
     #region 外部调用
 
-    public void InitFish()
+    /// <summary>
+    /// 由关卡生成器设置鱼的位置与初始朝向。
+    /// </summary>
+    /// <param name="pos">世界坐标</param>
+    /// <param name="moveDirection">-1 向左，0 静止，1 向右</param>
+    public void SetPos(Vector2 pos, int moveDirection)
     {
-        rb.velocity = Vector3.zero;
-        rb.gravityScale = 0f;
-        transform.localPosition = initPos;
-        transform.localRotation = initRot;
-        transform.localScale = initScale;
+        direction = Mathf.Clamp(moveDirection, -1, 1);
+        transform.position = pos;
+        transform.rotation = Quaternion.identity;
+        transform.localScale = Vector3.one;
+        spriteRenderer.flipX = direction < 0;
     }
 
-    public Fish CaughtedByFishhook(Rigidbody2D playerRb)
+    /// <summary>
+    /// 被鱼钩钩住：摆正朝向并挂到鱼钩刚体上。
+    /// </summary>
+    public Fish CaughtByFishhook(Rigidbody2D hookRb)
     {
         isCaught = true;
+        isSettled = false;
 
-        //速度归0，位置变为垂直
+        //收钩时鱼身摆正，恢复正向缩放，鱼嘴位于右侧
+        transform.rotation = Quaternion.identity;
         transform.localScale = Vector3.one;
+        spriteRenderer.flipX = false;
         rb.velocity = Vector2.zero;
-        rb.transform.rotation = Quaternion.identity;
+        rb.angularVelocity = 0f;
         rb.gravityScale = 2f;
 
-        transform.position = playerRb.position - caughtJoint.anchor;
-        transform.parent = playerRb.gameObject.transform;
+        //让鱼嘴（铰链锚点）对准鱼钩位置，再挂到鱼钩下
+        Vector2 hookPos = hookRb.position;
+        transform.SetParent(hookRb.transform, true);
+        transform.position = hookPos - caughtJoint.anchor;
 
+        caughtJoint.connectedBody = hookRb;
         caughtJoint.enabled = true;
-        caughtJoint.connectedBody = playerRb;
         return this;
     }
 
-    public void SettleementFish(Vector2 force)
+    /// <summary>
+    /// 收钩结束甩出鱼，并开始淡出结算分数。
+    /// </summary>
+    public void SettleFish(Vector2 force)
     {
-        if(caughtJoint != null)
+        if (!isCaught || isSettled)
         {
-            caughtJoint.enabled = false;
-            Debug.Log(force);
-            rb.AddForce(force, ForceMode2D.Impulse);
-            //启动协程转换为分数
-            StartCoroutine(DealWithScore());
+            return;
         }
-    }
+        isSettled = true;
+        isCaught = false;
 
-    public void SetPos(Vector2 pos, float duration)
-    {
-        transform.position = pos;
-        transform.rotation = Quaternion.Euler(0, 0, -90);
-        if (direction < 0)
-        {
-            transform.localScale = new Vector3(1f, -1f, 1f);
-        }
-        else
-        {
-            transform.localScale = new Vector3(1f, 1f, 1f);
-        }
-
+        caughtJoint.enabled = false;
+        rb.AddForce(force, ForceMode2D.Impulse);
+        StartCoroutine(FadeOutAndScore());
     }
 
     #endregion
 
-    private IEnumerator DealWithScore()
+    private IEnumerator FadeOutAndScore()
     {
         yield return new WaitForSeconds(1f);
+
+        rb.gravityScale = 0.5f;
+
+        const float transitionDuration = 0.5f;
         float elapsedTime = 0f;
-        float transitionDuration = 3f;
-        Color newSpriteColor = spriteRenderer.color;
 
         while (elapsedTime < transitionDuration)
         {
-            rb.gravityScale = 0.5f;
             elapsedTime += Time.deltaTime;
-            float progress = elapsedTime / transitionDuration;
+            float progress = Mathf.Clamp01(elapsedTime / transitionDuration);
 
-            // 使用Lerp计算透明度
-            float spriteAlpha = Mathf.Lerp(1f, 0f, progress); // 从1到0
-            float textAlpha = Mathf.Lerp(0f, 1f, progress);   // 从0到1
-
-            canva.transform.rotation = Quaternion.identity;
-            // 更新SpriteRenderer透明度
-            if (spriteRenderer != null)
+            //鱼身淡出、分数文字淡入
+            SetSpriteAlpha(1f - progress);
+            if (numText != null)
             {
-                newSpriteColor.a = spriteAlpha;
-                spriteRenderer.color = newSpriteColor;
+                numText.alpha = progress;
             }
+            yield return null;
+        }
 
-            // 更新Text元素透明度
-            if(numText != null)
-            {
-                numText.alpha = textAlpha;
-            }
+        SetSpriteAlpha(0f);
+        if (numText != null)
+        {
+            numText.alpha = 1f;
         }
 
         yield return new WaitForSeconds(1f);

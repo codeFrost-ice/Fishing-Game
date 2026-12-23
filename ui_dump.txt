@@ -1,0 +1,66 @@
+- Canvas act=1 scale={x: 0, y: 0, z: 0} rot={x: 0, y: 0, z: 0, w: 1}
+    amin={x: 0, y: 0} amax={x: 0, y: 0} pos={x: 0, y: 0} size={x: 0, y: 0} pivot={x: 0, y: 0}
+  - PreparePanel act=1 scale={x: 1, y: 1, z: 1} rot={x: 0, y: 0, z: 0, w: 1}
+      amin={x: 0, y: 0} amax={x: 1, y: 1} pos={x: 0, y: 0} size={x: 0, y: 0} pivot={x: 0.5, y: 0.5}
+    - 'ExitButton ' act=0 scale={x: 1, y: 1, z: 1} rot={x: -0, y: -0, z: -0, w: 1}
+        amin={x: 0, y: 1} amax={x: 0, y: 1} pos={x: 50, y: -50} size={x: 100, y: 100} pivot={x: 0.5, y: 0.5}
+      - Text (TMP) act=1 scale={x: 1, y: 1, z: 1} rot={x: 0, y: 0, z: 0, w: 1}
+          amin={x: 0, y: 0} amax={x: 1, y: 1} pos={x: 0, y: 0} size={x: 0, y: 0} pivot={x: 0.5, y: 0.5}
+    - StartButton act=1 scale={x: 1, y: 1, z: 1} rot={x: -0, y: -0, z: -0, w: 1}
+        amin={x: 0.5, y: 0.5} amax={x: 0.5, y: 0.5} pos={x: 0, y: -280} size={x: 160, y: 40} pivot={x: 0.5, y: 0.5}
+      - Text (TMP) act=1 scale={x: 1, y: 1, z: 1} rot={x: 0, y: 0, z: 0, w: 1}
+          amin={x: 0, y: 0} amax={x: 1, y: 1} pos={x: 0, y: 0} size={x: 0, y: 0} pivot={x: 0.5, y: 0.5}
+  - OnGamePanel act=1 scale={x: 1, y: 1, z: 1} rot={x: -0, y: -0, z: -0, w: 1}
+      amin={x: 0, y: 0} amax={x: 1, y: 1} pos={x: 0, y: 0} size={x: 0, y: 0} pivot={x: 0.5, y: 0.5}
+    - PanelData act=1 scale={x: 1, y: 1, z: 1} rot={x: -0, y: -0, z: -0, w: 1}
+        amin={x: 0, y: 1} amax={x: 0, y: 1} pos={x: 60, y: -50} size={x: 100, y: 80} pivot={x: 0.5, y: 0.5}
+      - DeepUI act=1 scale={x: 1, y: 1, z: 1} rot={x: -0, y: -0, z: -0, w: 1}
+          amin={x: 0, y: 0} amax={x: 0, y: 0} pos={x: 0, y: 0} size={x: 95, y: 15} pivot={x: 0, y: 0}
+        - DeepText act=1 scale={x: 1, y: 1, z: 1} rot={x: -0, y: -0, z: -0, w: 1}
+            amin={x: 0, y: 0.5} amax={x: 0, y: 0.5} pos={x: 36, y: 0} size={x: 42.5, y: 20} pivot={x: 0.5, y: 0.5}
+        - Deep act=1 scale={x: 1, y: 1, z: 1} rot={x: 0, y: 0, z: 0, w: 1}
+            amin={x: 1, y: 0.5} amax={x: 1, y: 0.5} pos={x: -28.75, y: 0} size={x: 57.5, y: 20} pivot={x: 0.5, y: 0.5}
+      - LifeUI act=1 scale={x: 1, y: 1, z: 1} rot={x: -0, y: -0, z: -0, w: 1}
+          amin={x: 0, y: 0} amax={x: 0, y: 0} pos={x: 0, y: 0} size={x: 95, y: 15} pivot={x: 0.5, y: 0.5}
+        - LifeText act=1 scale={x: 1, y: 1, z: 1} rot={x: -0, y: -0, z: -0, w: 1}
+            amin={x: 0, y: 0.5} amax={x: 0, y: 0.5} pos={x: 36, y: 0} size={x: 42.5, y: 20} pivot={x: 0.5, y: 0.5}
+        - Life act=1 scale={x: 1, y: 1, z: 1} rot={x: -0, y: -0, z: -0, w: 1}
+            amin={x: 1, y: 0.5} amax={x: 1, y: 0.5} pos={x: -28.75, y: 0} size={x: 57.5, y: 20} pivot={x: 0.5, y: 0.5}
+      - CaughtUI act=1 scale={x: 1, y: 1, z: 1} rot={x: -0, y: -0, z: -0, w: 1}
+          amin={x: 0, y: 0} amax={x: 0, y: 0} pos={x: 0, y: 0} size={x: 95, y: 15} pivot={x: 0.5, y: 0.5}
+        - CaughtText act=1 scale={x: 1, y: 1, z: 1} rot={x: -0, y: -0, z: -0, w: 1}
+            amin={x: 0, y: 0.5} amax={x: 0, y: 0.5} pos={x: 36, y: 0} size={x: 42.5, y: 20} pivot={x: 0.5, y: 0.5}
+        - Caught act=1 scale={x: 1, y: 1, z: 1} rot={x: -0, y: -0, z: -0, w: 1}
+            amin={x: 1, y: 0.5} amax={x: 1, y: 0.5} pos={x: -28.75, y: 0} size={x: 57.5, y: 20} pivot={x: 0.5, y: 0.5}
+    - Pause act=1 scale={x: 1, y: 1, z: 1} rot={x: 0, y: 0, z: 0, w: 1}
+        amin={x: 1, y: 1} amax={x: 1, y: 1} pos={x: -30, y: -30} size={x: 30, y: 30} pivot={x: 0.5, y: 0.5}
+  - GameOverPanel act=0 scale={x: 1, y: 1, z: 1} rot={x: -0, y: -0, z: -0, w: 1}
+      amin={x: 0.5, y: 0.5} amax={x: 0.5, y: 0.5} pos={x: 0, y: 0} size={x: 300, y: 400} pivot={x: 0.5, y: 0.5}
+    - Text act=1 scale={x: 1, y: 1, z: 1} rot={x: -0, y: -0, z: -0, w: 1}
+        amin={x: 0.5, y: 1} amax={x: 0.5, y: 1} pos={x: -40, y: -31.799988} size={x: 80, y: 30} pivot={x: 0.5, y: 0.5}
+    - ScoreText act=1 scale={x: 1, y: 1, z: 1} rot={x: -0, y: -0, z: -0, w: 1}
+        amin={x: 0.5, y: 1} amax={x: 0.5, y: 1} pos={x: 40, y: -31.799988} size={x: 80, y: 30} pivot={x: 0.5, y: 0.5}
+    - PanelContent act=1 scale={x: 1, y: 1, z: 1} rot={x: -0, y: -0, z: -0, w: 1}
+        amin={x: 0.5, y: 0.5} amax={x: 0.5, y: 0.5} pos={x: 0, y: 5} size={x: 270, y: 270} pivot={x: 0.5, y: 0.5}
+    - ReStartGame act=1 scale={x: 1, y: 1, z: 1} rot={x: -0, y: -0, z: -0, w: 1}
+        amin={x: 0.5, y: 0.5} amax={x: 0.5, y: 0.5} pos={x: -73, y: -160} size={x: 110, y: 35} pivot={x: 0.5, y: 0.5}
+      - Text (TMP) act=1 scale={x: 1, y: 1, z: 1} rot={x: 0, y: 0, z: 0, w: 1}
+          amin={x: 0, y: 0} amax={x: 1, y: 1} pos={x: 0, y: 0} size={x: 0, y: 0} pivot={x: 0.5, y: 0.5}
+    - ReTurnGame act=1 scale={x: 1, y: 1, z: 1} rot={x: -0, y: -0, z: -0, w: 1}
+        amin={x: 0.5, y: 0.5} amax={x: 0.5, y: 0.5} pos={x: 73, y: -160} size={x: 110, y: 35} pivot={x: 0.5, y: 0.5}
+      - Text (TMP) act=1 scale={x: 1, y: 1, z: 1} rot={x: 0, y: 0, z: 0, w: 1}
+          amin={x: 0, y: 0} amax={x: 1, y: 1} pos={x: 0, y: 0} size={x: 0, y: 0} pivot={x: 0.5, y: 0.5}
+  - 'PasuePanel ' act=0 scale={x: 1, y: 1, z: 1} rot={x: -0, y: -0, z: -0, w: 1}
+      amin={x: 0.5, y: 0.5} amax={x: 0.5, y: 0.5} pos={x: 0, y: 0} size={x: 300, y: 400} pivot={x: 0.5, y: 0.5}
+    - ContinueGame act=1 scale={x: 1, y: 1, z: 1} rot={x: 0, y: 0, z: 0, w: 1}
+        amin={x: 0.5, y: 0.5} amax={x: 0.5, y: 0.5} pos={x: 0, y: 120} size={x: 200, y: 75} pivot={x: 0.5, y: 0.5}
+      - Text (TMP) act=1 scale={x: 1, y: 1, z: 1} rot={x: 0, y: 0, z: 0, w: 1}
+          amin={x: 0, y: 0} amax={x: 1, y: 1} pos={x: 0, y: 0} size={x: 0, y: 0} pivot={x: 0.5, y: 0.5}
+    - ReTurnGame act=1 scale={x: 1, y: 1, z: 1} rot={x: -0, y: -0, z: -0, w: 1}
+        amin={x: 0.5, y: 0.5} amax={x: 0.5, y: 0.5} pos={x: 0, y: 0} size={x: 200, y: 75} pivot={x: 0.5, y: 0.5}
+      - Text (TMP) act=1 scale={x: 1, y: 1, z: 1} rot={x: 0, y: 0, z: 0, w: 1}
+          amin={x: 0, y: 0} amax={x: 1, y: 1} pos={x: 0, y: 0} size={x: 0, y: 0} pivot={x: 0.5, y: 0.5}
+    - ReStartGame act=1 scale={x: 1, y: 1, z: 1} rot={x: -0, y: -0, z: -0, w: 1}
+        amin={x: 0.5, y: 0.5} amax={x: 0.5, y: 0.5} pos={x: 0, y: -120} size={x: 200, y: 75} pivot={x: 0.5, y: 0.5}
+      - Text (TMP) act=1 scale={x: 1, y: 1, z: 1} rot={x: 0, y: 0, z: 0, w: 1}
+          amin={x: 0, y: 0} amax={x: 1, y: 1} pos={x: 0, y: 0} size={x: 0, y: 0} pivot={x: 0.5, y: 0.5}

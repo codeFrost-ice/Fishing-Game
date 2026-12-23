@@ -1,5 +1,4 @@
-﻿using System.Collections;
-using UnityEngine;
+﻿using UnityEngine;
 
 public class GameManager : MonoBehaviour
 {
@@ -26,14 +25,11 @@ public class GameManager : MonoBehaviour
     public float maxDepth;
     public float curDepth;
     [HideInInspector] public float canToMaxDepth;
-    //[SerializeField] private float endPos;
 
     [Header("素材")]
     public Transform land;
     public GameObject endString;
 
-    [Header("边界")]
-    [SerializeField] private float headBound;
     private float leftBound;
     private float rightBound;
 
@@ -42,6 +38,7 @@ public class GameManager : MonoBehaviour
     public float LeftBound { get => leftBound; }
     public float RightBound { get => rightBound; }
     public float UnitDepth { get => unitDepth; }
+    public float StartDeepPos { get => startDeepPos; }
 
     public static GameManager Instance
     {
@@ -75,14 +72,12 @@ public class GameManager : MonoBehaviour
 
     void Start()
     {
-        //Screen.SetResolution(675, 1080, FullScreenMode.Windowed);
         isDown = true;
         isUp = false;
         var cameraBound = Mathf.Abs(mainCamera.ViewportToWorldPoint(new Vector3(0, 0.5f, mainCamera.nearClipPlane)).x);
         leftBound = -cameraBound;
         rightBound = cameraBound;
 
-        //unitDepth = Mathf.Abs((endDeepPos - startDeepPos) / maxDepth);
         endDeepPos = -maxDepth * unitDepth + startDeepPos;
     }
 
@@ -117,13 +112,11 @@ public class GameManager : MonoBehaviour
                 if (GetCameraPercentageToWorldPos(0.5f) > curPlayerY)
                 {
                     mainCamera.transform.Translate(Vector3.down * followSpeed * Time.deltaTime);
-                    //Debug.Log("鱼钩在相机中心点下,追赶");
                 }
                 mainCamera.transform.Translate(Vector3.down * moveSpeed * Time.deltaTime);
             }
             else if (player.Life < 0)
             {
-                Debug.Log("退出<0");
                 isDown = false;
                 player.SetReelingState(true);       //更换玩家状态
             }
@@ -132,19 +125,17 @@ public class GameManager : MonoBehaviour
                 //具体运作逻辑
                 if (curCameraY <= endDeepPos)
                 {
-                    Debug.Log("退出>Max");
+                    //已到最大深度，停止下移
                 }
                 else
                 {
                     if (GetCameraPercentageToWorldPos(0.8f) > curPlayerY)
                     {
                         mainCamera.transform.Translate(Vector3.down * followSpeed * Time.deltaTime);
-                        //Debug.Log("鱼钩在相机0.2点下,回归");
                     }
                     mainCamera.transform.Translate(Vector3.down * moveSpeed * Time.deltaTime);
                 }
             }
-            //Debug.Log("目标位置： " + GetCameraPercentageToWorldPos(0.8f) + "鱼钩位置： " + curPlayerY);
         }
 
         //向上移动
@@ -286,7 +277,6 @@ public class GameManager : MonoBehaviour
                         if (Mathf.Abs(curPlayerX - 0f) < 0.01f)
                         {
                             isEnd = true;
-                            Debug.Log("到站了");
                         }
                     }
                 }
@@ -300,7 +290,6 @@ public class GameManager : MonoBehaviour
                     endString.SetActive(false);
                     player.animator.enabled = true;
                     player.animator.SetTrigger("isEndFishing");
-                    Debug.Log("游戏结束，结算分数");
                     isUp = false;
                     isPlay = false;
                 }
@@ -312,7 +301,7 @@ public class GameManager : MonoBehaviour
 
     private float GetCameraPercentageToWorldPos(float percentage)
     {
-        return mainCamera.ViewportToWorldPoint(new Vector3(0.5f, percentage, mainCamera.nearClipPlane)).y; ;
+        return mainCamera.ViewportToWorldPoint(new Vector3(0.5f, percentage, mainCamera.nearClipPlane)).y;
     }
     
     private float ToTargetSpeed(float distance)    //下落减速
@@ -358,21 +347,9 @@ public class GameManager : MonoBehaviour
         }
         else
         {
-            UIManager.Instance.PanelOnGame.gameObject.SetActive(false);
-            UIManager.Instance.PanelPrepare.gameObject.SetActive(true);
+            UIManager.Instance.ExitGame();
         }
     }
 
     #endregion
-
-    private IEnumerator ToTargetFastSpeed()
-    {
-        float distence = 6f;
-        yield return null;
-        while(distence > 0)
-        {
-            distence -= Time.deltaTime;
-        }
-
-    }
 }
