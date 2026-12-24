@@ -183,6 +183,8 @@ MonoBehaviour:
   isAnimPlay: 0
   animator: {fileID: 0}
   myString: {fileID: 4570369187700108176}
+  hurtFxPrefab: {fileID: 4655682519836589842, guid: 542dfb7224e0c0548a1b450ce6823b24, type: 3}
+  getFxPrefab: {fileID: 4655682519836589842, guid: 29f764f86e899d74c88f3f8762248c25, type: 3}
 --- !u!95 &1193012254577171614
 Animator:
   serializedVersion: 5

@@ -162,11 +162,23 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 2813794735d1f1c418f03cdf5237c874, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  speed: 3
-  score: 10
-  isCaught: 0
-  fishType: TreeFish
-  headBound: 0
+  typeConfigs:
+  - type: 0
+    sprite: {fileID: 21300000, guid: ea85ae6a58181364ea5cc5a682b5a245, type: 3}
+    score: 5
+    speed: 3.6
+  - type: 1
+    sprite: {fileID: 21300000, guid: 0611d7b85a92342449f7fed1501227ed, type: 3}
+    score: 10
+    speed: 3
+  - type: 2
+    sprite: {fileID: 21300000, guid: df4373a9f632f434ab33211361c1110f, type: 3}
+    score: 20
+    speed: 2.5
+  - type: 3
+    sprite: {fileID: 21300000, guid: 0e4a94a91b1cca342ad4c8f60c17713d, type: 3}
+    score: 50
+    speed: 1.8
 --- !u!1 &3136388838949635664
 GameObject:
   m_ObjectHideFlags: 0

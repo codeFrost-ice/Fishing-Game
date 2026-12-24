@@ -165,7 +165,7 @@ public class GameManager : MonoBehaviour
                     mainCamera.transform.Translate(Vector3.up * moveSpeed * Time.deltaTime);
                 }
             }
-            else if(isEnd)
+            else if (isEnd)
             {
                 //endString.SetActive(true);
 
@@ -280,7 +280,7 @@ public class GameManager : MonoBehaviour
                         }
                     }
                 }
-                if(curDepth <= 7.5f)
+                if (curDepth <= 7.5f)
                 {
                     endString.SetActive(true);
                     player.SetString(true, true);
@@ -303,7 +303,7 @@ public class GameManager : MonoBehaviour
     {
         return mainCamera.ViewportToWorldPoint(new Vector3(0.5f, percentage, mainCamera.nearClipPlane)).y;
     }
-    
+
     private float ToTargetSpeed(float distance)    //下落减速
     {
         float slowdownFactor = Mathf.Clamp01(distance / 1.5f);
@@ -324,9 +324,9 @@ public class GameManager : MonoBehaviour
     }
 
     public void ReStartGame(bool reallyPlay)
-    { 
-        if(Time.timeScale == 0)
-        {   
+    {
+        if (Time.timeScale == 0)
+        {
             //如果是暂停返回，先取消暂停状态
             UIManager.Instance.PauseGame();
         }

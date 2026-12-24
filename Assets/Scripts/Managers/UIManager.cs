@@ -25,7 +25,7 @@ public class UIManager : MonoBehaviour
     [Header("PanelGameOver")]
     public Transform content;
     public GameObject showFishPrefab;
-    private ObjectPool<DeelwithFishPrefab> deelWithFishPrefabPool;
+    private ObjectPool<DealWithFishPrefab> deelWithFishPrefabPool;
     public TextMeshProUGUI scoreText;
 
     [Header("Text")]
@@ -34,9 +34,9 @@ public class UIManager : MonoBehaviour
     public TextMeshProUGUI caughtText;
     private float maxLife;
 
+    private Dictionary<FishType, DealWithFishPrefab> dealwithFishDict = new Dictionary<FishType, DealWithFishPrefab>();
     private GameManager gameManager;
     private bool isGameOver;
-    private readonly List<DeelwithFishPrefab> activeFishPanels = new();
 
     [Header("UI动效")]
     // 540 参考宽度，620 足够把 300 宽的面板移出屏幕
@@ -95,12 +95,12 @@ public class UIManager : MonoBehaviour
         pauseHomePos = ((RectTransform)PanelOnPause).anchoredPosition;
         gameOverHomePos = ((RectTransform)PanelOnGameOver).anchoredPosition;
 
-        deelWithFishPrefabPool = new ObjectPool<DeelwithFishPrefab>
+        deelWithFishPrefabPool = new ObjectPool<DealWithFishPrefab>
         (
             createFunc: () =>
             {
                 var fishPanelobj = Instantiate(showFishPrefab, content);
-                var s = fishPanelobj.GetComponent<DeelwithFishPrefab>();
+                var s = fishPanelobj.GetComponent<DealWithFishPrefab>();
                 return s;
             },
             actionOnGet: (s) =>
@@ -150,6 +150,10 @@ public class UIManager : MonoBehaviour
         tweenUI.Slide((RectTransform)PanelOnGame, new Vector2(0f, SlideOffset), onGameHomePos, 0.3f, null);
         tweenUI.Slide((RectTransform)PanelPrepare, prepareGameHomePos, new Vector2(0f, -SlideOffset), 0.3f, () => { PanelPrepare.gameObject.SetActive(false); });
         tweenUI.Slide((RectTransform)Title, titleHomePos, new Vector2(0f, SlideOffset), 0.3f, () => { Title.gameObject.SetActive(false); });
+        if (PanelOnGameOver.gameObject.activeSelf)
+        {
+            tweenUI.Slide((RectTransform)PanelOnGameOver, gameOverHomePos, new Vector2(SlideOffset, 0f), 0.3f, () => { PanelOnGameOver.gameObject.SetActive(false); });
+        }
     }
 
     public void ExitGame()
@@ -161,6 +165,10 @@ public class UIManager : MonoBehaviour
         Title.gameObject.SetActive(true);
         tweenUI.Slide((RectTransform)PanelPrepare, new Vector2(0f, -SlideOffset), prepareGameHomePos, 0.3f, null);
         tweenUI.Slide((RectTransform)Title, new Vector2(0f, SlideOffset), titleHomePos, 0.3f, null);
+        if (PanelOnGameOver.gameObject.activeSelf)
+        {
+            tweenUI.Slide((RectTransform)PanelOnGameOver, gameOverHomePos, new Vector2(SlideOffset, 0f), 0.3f, () => { PanelOnGameOver.gameObject.SetActive(false); });
+        }
     }
 
     public void PauseGame()
@@ -215,30 +223,42 @@ public class UIManager : MonoBehaviour
             score += fish.Score;
         }
         //结算分数
-        scoreText.text = gameManager.canToMaxDepth.ToString("0") + " + " + score.ToString("0.00");
+        scoreText.text = score.ToString("0");
+        ReleaseAllFishPanels();
+        ShowFish();
     }
 
-    //没时间写了，事太多了，还是想写列表展示的
-    public void ActiveFish(Fish fish)
+    public void ShowFish()
     {
-        DeelwithFishPrefab panel = deelWithFishPrefabPool.Get();
-        panel.InitData(fish);
-        activeFishPanels.Add(panel);
+        foreach (var fish in gameManager.Player.caughtFish)
+        {
+            // 用 TryGetValue 判断键是否存在，直接用索引器对不存在的类型会抛 KeyNotFoundException
+            if (dealwithFishDict.TryGetValue(fish.type, out DealWithFishPrefab panel) && panel != null)
+            {
+                panel.AddAmount();
+                continue;
+            }
+
+            panel = deelWithFishPrefabPool.Get();
+            panel.InitData(fish);
+            panel.AddAmount();                  // 第一条鱼也要计数为 1
+            dealwithFishDict[fish.type] = panel;
+        }
     }
 
     private void ReleaseAllFishPanels()
     {
-        foreach (var panel in activeFishPanels)
+        if (dealwithFishDict.Count == 0) return;
+        foreach (var kv in dealwithFishDict)
         {
-            if (panel != null)
+            if (kv.Value != null)
             {
-                deelWithFishPrefabPool.Release(panel);
+                deelWithFishPrefabPool.Release(kv.Value);
             }
         }
-        activeFishPanels.Clear();
+        dealwithFishDict.Clear();
     }
 
-    // GameOverPanel 是 300x400 居中面板，从屏幕右侧滑入
     public void ShowGameOverPanel()
     {
         RectTransform rt = (RectTransform)PanelOnGameOver;

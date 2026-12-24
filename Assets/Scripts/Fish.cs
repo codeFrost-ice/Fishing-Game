@@ -1,6 +1,24 @@
-﻿using System.Collections;
+﻿using System;
+using System.Collections;
 using TMPro;
 using UnityEngine;
+
+public enum FishType
+{
+    Bone = 0,   // 骨架鱼：浅水常见，低分、游得快
+    Blue = 1,   // 蓝鱼：全深度常见
+    Green = 2,  // 绿鱼：中深水出现
+    Big = 3     // 大鱼（河豚外观）：深水稀有，高分、游得慢
+}
+
+[Serializable]
+public class FishTypeConfig
+{
+    public FishType type;
+    public Sprite sprite;
+    public float score = 10f;
+    public float speed = 3f;
+}
 
 /// <summary>
 /// 鱼：水平游动、碰壁掉头，被鱼钩钩住后挂在鱼钩上，收钩时被甩出并结算分数。
@@ -9,14 +27,17 @@ using UnityEngine;
 [RequireComponent(typeof(Rigidbody2D), typeof(SpriteRenderer), typeof(HingeJoint2D))]
 public class Fish : MonoBehaviour
 {
-    [Header("属性")]
-    [SerializeField] private float speed = 3f;
-    [SerializeField] private float score = 10f;
-    [SerializeField] private bool isCaught;     //是否被钓了
-    public string fishType;
+    [Header("类型配置（按 type 切换外观 / 分数 / 速度）")]
+    [SerializeField] private FishTypeConfig[] typeConfigs;
+
+    public FishType type { get; private set; }
 
     public float Score => score;
     public bool IsCaught => isCaught;
+
+    private float speed = 3f;
+    private float score = 10f;
+    private bool isCaught;
 
     private Rigidbody2D rb;
     private SpriteRenderer spriteRenderer;
@@ -42,6 +63,36 @@ public class Fish : MonoBehaviour
     private void OnEnable()
     {
         ResetState();
+    }
+
+    /// <summary>
+    /// 从对象池取出时由关卡生成器调用：按类型刷新外观与属性，再设置位置和朝向。
+    /// </summary>
+    public void Init(FishType fishType, Vector2 pos, int moveDirection)
+    {
+        ApplyType(fishType);
+        ResetState();
+        SetPos(pos, moveDirection);
+    }
+
+    private void ApplyType(FishType fishType)
+    {
+        type = fishType;
+        if (typeConfigs == null) return;
+
+        for (int i = 0; i < typeConfigs.Length; i++)
+        {
+            FishTypeConfig config = typeConfigs[i];
+            if (config == null || config.type != fishType) continue;
+
+            if (config.sprite != null)
+            {
+                spriteRenderer.sprite = config.sprite;
+            }
+            score = config.score;
+            speed = Mathf.Max(0f, config.speed);
+            return;
+        }
     }
 
     /// <summary>
@@ -126,11 +177,11 @@ public class Fish : MonoBehaviour
     #region 外部调用
 
     /// <summary>
-    /// 由关卡生成器设置鱼的位置与初始朝向。
+    /// 设置鱼的位置与初始朝向。
     /// </summary>
     /// <param name="pos">世界坐标</param>
     /// <param name="moveDirection">-1 向左，0 静止，1 向右</param>
-    public void SetPos(Vector2 pos, int moveDirection)
+    private void SetPos(Vector2 pos, int moveDirection)
     {
         direction = Mathf.Clamp(moveDirection, -1, 1);
         transform.position = pos;

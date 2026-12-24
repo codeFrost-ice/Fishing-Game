@@ -22,6 +22,10 @@ public class Fishhook : MonoBehaviour
     [Header("素材控制")]
     public GameObject myString;
 
+    [Header("特效")]
+    [SerializeField] private GameObject hurtFxPrefab;     //下钩碰到鱼扣生命
+    [SerializeField] private GameObject getFxPrefab;      //收钩钓到鱼
+
     public float Life { get => curLife; }
     public bool IsMax { get => isMax; }
 
@@ -74,6 +78,7 @@ public class Fishhook : MonoBehaviour
         if (!isReeling)
         {
             curLife--;
+            SpawnFx(hurtFxPrefab);
         }
         else if (curLife == 0)
         {
@@ -91,10 +96,42 @@ public class Fishhook : MonoBehaviour
         if (caughtFish.Contains(fish)) return;
 
         caughtFish.Add(fish.CaughtByFishhook(rb));
+        SpawnFx(getFxPrefab);
         if (caughtFish.Count >= maxFishAmount)
         {
             isMax = true;
         }
+    }
+
+    /// <summary>
+    /// 在鱼钩当前位置生成一次性特效，动画播放完后自动销毁。
+    /// </summary>
+    private void SpawnFx(GameObject fxPrefab)
+    {
+        if (fxPrefab == null) return;
+
+        GameObject fx = Instantiate(fxPrefab, transform.position, Quaternion.identity);
+
+        float duration = 0.5f;
+        if (fx.TryGetComponent(out Animator fxAnimator) && fxAnimator.runtimeAnimatorController != null)
+        {
+            AnimationClip[] clips = fxAnimator.runtimeAnimatorController.animationClips;
+            float maxLength = 0f;
+            foreach (AnimationClip clip in clips)
+            {
+                if (clip != null && clip.length > maxLength)
+                {
+                    maxLength = clip.length;
+                }
+            }
+            if (maxLength > 0f)
+            {
+                duration = maxLength;
+            }
+        }
+
+        //留一点余量，确保动画最后一帧播完
+        Destroy(fx, duration + 0.05f);
     }
 
     public void Init()
